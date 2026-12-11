@@ -200,12 +200,15 @@ const Cols = {
   ISRC: styles.colIsrc
 }
 
-// Utility to parse duration "m:ss" to seconds
+// Parse durations as m:ss / mm:ss, with a bare minute value such as "8"
+// representing an exact whole-minute duration ("8:00").
 const parseDur = (str: string) => {
-  if(!str) return 0;
-  const p = str.split(":").map(Number);
-  if(p.length === 2) return p[0]*60 + p[1];
-  if(p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+  const value = str.trim();
+  if (!value) return 0;
+  const p = value.split(":").map(Number);
+  if (p.length === 1 && Number.isFinite(p[0])) return p[0] * 60;
+  if (p.length === 2 && p.every(Number.isFinite)) return p[0] * 60 + p[1];
+  if (p.length === 3 && p.every(Number.isFinite)) return p[0] * 3600 + p[1] * 60 + p[2];
   return 0;
 }
 
@@ -213,6 +216,11 @@ const formatDur = (secs: number) => {
   const m = Math.floor(secs / 60);
   const s = secs % 60;
   return `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+const displayDur = (value: unknown) => {
+  const duration = String(value ?? "").trim();
+  return /^\d+$/.test(duration) ? `${duration}:00` : duration;
 }
 
 export const MyPdfDocument: React.FC<PdfProps> = ({ data, metadata }) => {
@@ -366,7 +374,7 @@ export const MyPdfDocument: React.FC<PdfProps> = ({ data, metadata }) => {
               <Text style={[styles.cellText, dynamicCols.Track]}>{((pageIndex === 0 ? 0 : FIRST_PAGE_ITEMS + (pageIndex - 1) * SUBSEQUENT_ITEMS) + idx + 1)}</Text>
               <Text style={[styles.cellText, dynamicCols.Title]}>{row.Title || ""}</Text>
               <Text style={[styles.cellText, dynamicCols.Start]}>{row.StartM || ""}</Text>
-              <Text style={[styles.cellText, dynamicCols.Dur]}>{row.Length || row.Duration || ""}</Text>
+              <Text style={[styles.cellText, dynamicCols.Dur]}>{displayDur(row.Length || row.Duration || "")}</Text>
               {!isVinyl && <Text style={[styles.cellText, dynamicCols.ISRC]}>{row.ISRC || ""}</Text>}
             </View>
           ))}
